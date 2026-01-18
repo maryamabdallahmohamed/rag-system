@@ -7,7 +7,7 @@ from backend.core.action_agent.handlers.actions.next_section import next_section
 from backend.core.action_agent.handlers.actions.open_doc import open_doc_handler
 from backend.core.action_agent.handlers.actions.prev_section import previous_section_handler
 from backend.utils.logger_config import get_logger
-from backend.database.repositories.conversation_repository import save_conversation
+from backend.database.repositories.conversation_repository import ConversationRepository
 from backend.database.db import NeonDatabase
 import os
 from pdf2image import convert_from_path

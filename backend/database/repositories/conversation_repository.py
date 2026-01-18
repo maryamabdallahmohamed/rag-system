@@ -8,10 +8,13 @@ class ConversationRepository:
     def __init__(self, db: AsyncSession):
         self.db = db
 
-    async def create(self, user_query: str, ai_response: str, session_id: Optional[UUID] = None) -> Conversation:
+    def save_conversation(self, user_query: str, ai_response: str, session_id: Optional[UUID] = None) -> Conversation:
+        return self.create(user_query, ai_response, session_id)
+
+    def create(self, user_query: str, ai_response: str, session_id: Optional[UUID] = None) -> Conversation:
         convo = Conversation(user_query=user_query, ai_response=ai_response, session_id=session_id)
         self.db.add(convo)
-        await self.db.flush()
+        self.db.flush()
         return convo
 
     async def get_by_id(self, convo_id: UUID) -> Optional[Conversation]:
