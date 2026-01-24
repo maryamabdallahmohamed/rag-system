@@ -27,7 +27,7 @@ async def save_conversation(
     try:
         async with NeonDatabase.get_session() as session:
             repo = ConversationRepository(session)
-            conversation = await repo.create(
+            conversation = repo.create(
                 user_query=user_query,
                 ai_response=ai_response,
                 session_id=session_id

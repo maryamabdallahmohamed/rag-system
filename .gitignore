@@ -229,3 +229,7 @@ backend/core/ocr_module/Qwen_processor_cache
 # Audio files
 *.wav
 *.mp3
+evaluation/backend/core/ocr_module/Qari_model_cache/.locks/models--NAMAA-Space--Qari-OCR-v0.3-VL-2B-Instruct/464d92c1eab15119c095134f4c73a35398f8f86b.lock
+evaluation/backend/core/ocr_module/Qari_model_cache/.locks/models--NAMAA-Space--Qari-OCR-v0.3-VL-2B-Instruct/45122cde2b1899960d4517b093199858c44f48955155f820bd408b9e81ea684a.lock
+evaluation/backend/core/ocr_module/Qari_model_cache/models--NAMAA-Space--Qari-OCR-v0.3-VL-2B-Instruct/blobs/464d92c1eab15119c095134f4c73a35398f8f86b
+evaluation/backend/core/ocr_module/Qari_model_cache/models--NAMAA-Space--Qari-OCR-v0.3-VL-2B-Instruct/blobs/45122cde2b1899960d4517b093199858c44f48955155f820bd408b9e81ea684a.incomplete

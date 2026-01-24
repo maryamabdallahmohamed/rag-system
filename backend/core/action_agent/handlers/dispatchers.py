@@ -7,8 +7,7 @@ from backend.core.action_agent.handlers.actions.next_section import next_section
 from backend.core.action_agent.handlers.actions.open_doc import open_doc_handler
 from backend.core.action_agent.handlers.actions.prev_section import previous_section_handler
 from backend.utils.logger_config import get_logger
-from backend.database.repositories.conversation_repository import ConversationRepository
-from backend.database.db import NeonDatabase
+from backend.utils.conversation_utils import save_conversation
 import os
 from pdf2image import convert_from_path
 from tqdm import tqdm   
@@ -117,7 +116,7 @@ async def dispatch_action(payload: Dict[str, Any]) -> Dict[str, Any]:
             await save_conversation(
                 user_query=user_message,
                 ai_response=ai_response_text,
-                session_id=session_id
+                session_id=session_id,
             )
         except Exception as e:
             logger.error(f"Failed to save action conversation: {str(e)}")
@@ -201,7 +200,7 @@ async def dispatch_query(payload: Dict[str, Any]) -> Dict[str, Any]:
         await save_conversation(
             user_query=user_message,
             ai_response=ai_response_text,
-            session_id=session_id
+            session_id=session_id,
         )
     
     return response
