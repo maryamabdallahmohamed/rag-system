@@ -121,7 +121,26 @@ async def dispatch_action(payload: Dict[str, Any]) -> Dict[str, Any]:
         except Exception as e:
             logger.error(f"Failed to save action conversation: {str(e)}")
     
+    logger.info(f"Action dispatch result: {result}")
     return result
+
+
+def extract_content(result: Any) -> str:
+    """Helper function to extract content from various result types."""
+    # Handle string directly
+    if isinstance(result, str):
+        return result
+    
+    # Handle AIMessage objects from LangChain
+    if hasattr(result, 'content'):
+        return str(result.content)
+    
+    # Handle dictionary with 'content' key
+    if isinstance(result, dict) and 'content' in result:
+        return result['content']
+    
+    # Fallback: convert to string
+    return str(result)
 
 
 async def dispatch_query(payload: Dict[str, Any]) -> Dict[str, Any]:
@@ -156,7 +175,14 @@ async def dispatch_query(payload: Dict[str, Any]) -> Dict[str, Any]:
             return {"error": "No document uploaded yet."}
         document = _uploaded_documents["latest"]
         result = await _qa_node.process(query=user_message, documents=[document], session_id=session_id)
-        response = {"route": "qa", "result": result}
+        # Extract content from result (handles AIMessage, dict, or str)
+        content = extract_content(result)
+        response = {
+            "route": "qa", 
+            "result": {
+                "content": content
+            }
+        }
     
     elif route == "summarization":
         if _summarization_node is None:
@@ -165,7 +191,14 @@ async def dispatch_query(payload: Dict[str, Any]) -> Dict[str, Any]:
             return {"error": "No document uploaded yet."}
         document = _uploaded_documents["latest"]
         result = await _summarization_node.process(query=user_message, documents=[document], session_id=session_id)
-        response = {"route": "summarization", "result": result}
+        # Extract content from result (handles AIMessage, dict, or str)
+        content = extract_content(result)
+        response = {
+            "route": "summarization", 
+            "result": {
+                "content": content
+            }
+        }
     
     elif route == "agents":
         if _cpa_agent is None or _tutor_agent is None:
@@ -185,7 +218,14 @@ async def dispatch_query(payload: Dict[str, Any]) -> Dict[str, Any]:
             previous_query=previous_query
         )
         result = tutor_result
-        response = {"route": "agents", "result": tutor_result}
+        # Extract content from result (handles AIMessage, dict, or str)
+        content = extract_content(result)
+        response = {
+            "route": "agents", 
+            "result": {
+                "content": content
+            }
+        }
     
     else:
         response = {

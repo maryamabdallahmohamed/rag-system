@@ -4,6 +4,8 @@ import { Button } from "@/app/components/ui/button";
 import { Textarea } from "@/app/components/ui/textarea";
 import { ScrollArea } from "@/app/components/ui/scroll-area";
 import { VoiceRecorder } from "@/app/components/VoiceRecorder";
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import type { Message } from "@/app/pages/Dashboard";
 
 interface ChatAreaProps {
@@ -56,27 +58,12 @@ export function ChatArea({ messages, onSendMessage, onPlayAudio, onTriggerVisual
       {/* Top Navigation Bar */}
       <header className="bg-[#0f0f17] border-b border-gray-800 px-6 py-4" role="banner">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            {/* Fahim Logo */}
-            <img
-              src="/fahim.jpeg"
-              alt="Fahim AI"
-              className="w-12 h-12 rounded-full"
-            />
-            <div>
-              <h1 className="text-2xl font-bold text-white">
-                <span className="text-purple-400">Fahim</span> AI Assistant
-              </h1>
-              <p className="text-sm text-gray-400 mt-1">
-                Your educational companion - Ready to help you learn
-              </p>
-            </div>
-          </div>
+
 
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-2 px-3 py-2 bg-green-900/20 border border-green-600/30 rounded-lg">
               <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" aria-hidden="true"></div>
-              <span className="text-sm text-green-400">System Ready</span>
+              <span className="text-sm text-green-400">Connected</span>
             </div>
 
             <Button
@@ -137,8 +124,7 @@ export function ChatArea({ messages, onSendMessage, onPlayAudio, onTriggerVisual
 
                 <h2 className="text-2xl font-bold text-white mb-3">Upload your study materials</h2>
                 <p className="text-gray-400 mb-6 max-w-md mx-auto">
-                  Drag and drop PDF, Word documents, or images of your textbooks. Fahim will convert
-                  them to audio and explain the content.
+                  Upload your study materials to get started.
                 </p>
 
                 <input
@@ -160,32 +146,7 @@ export function ChatArea({ messages, onSendMessage, onPlayAudio, onTriggerVisual
                   Select Files
                 </Button>
 
-                <div className="mt-8 grid grid-cols-2 gap-4 max-w-2xl mx-auto">
-                  <div className="bg-[#1a1a24] p-4 rounded-lg border border-purple-600/30">
-                    <div className="flex items-center gap-2 mb-2">
-                      <div className="bg-purple-600/20 p-2 rounded">
-                        <Mic className="w-4 h-4 text-purple-400" aria-hidden="true" />
-                      </div>
-                      <h3 className="font-semibold text-white text-sm">SHORTCUT</h3>
-                    </div>
-                    <p className="text-xs text-gray-400">
-                      Press <kbd className="px-2 py-1 bg-gray-800 rounded text-purple-300">Alt + V</kbd> to
-                      start voice
-                    </p>
-                  </div>
 
-                  <div className="bg-[#1a1a24] p-4 rounded-lg border border-purple-600/30">
-                    <div className="flex items-center gap-2 mb-2">
-                      <div className="bg-purple-600/20 p-2 rounded">
-                        <Volume2 className="w-4 h-4 text-purple-400" aria-hidden="true" />
-                      </div>
-                      <h3 className="font-semibold text-white text-sm">ACCESSIBILITY</h3>
-                    </div>
-                    <p className="text-xs text-gray-400">
-                      Fahim will speak your responses by default
-                    </p>
-                  </div>
-                </div>
               </div>
             </div>
           </div>
@@ -220,7 +181,15 @@ export function ChatArea({ messages, onSendMessage, onPlayAudio, onTriggerVisual
                     </span>
                   </div>
 
-                  <p className="leading-relaxed">{message.content}</p>
+                  {message.role === "assistant" ? (
+                    <div className="prose prose-invert prose-sm max-w-none">
+                      <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                        {message.content}
+                      </ReactMarkdown>
+                    </div>
+                  ) : (
+                    <p className="leading-relaxed">{message.content}</p>
+                  )}
 
                   {message.role === "assistant" && (
                     <div className="mt-4 pt-4 border-t border-gray-700">

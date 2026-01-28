@@ -27,14 +27,6 @@ export function ChatHistory({ sessions, currentSession, onSessionSelect }: ChatH
         </div>
       </div>
 
-      {/* Recent Conversations Header */}
-      <div className="p-4 border-b border-gray-800">
-        <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-3">
-          Recent Conversations
-        </h2>
-        <p className="text-xs text-gray-500">Your learning journey history</p>
-      </div>
-
       {/* New Session Button */}
       <div className="p-3 border-b border-gray-800">
         <Button
@@ -54,8 +46,8 @@ export function ChatHistory({ sessions, currentSession, onSessionSelect }: ChatH
               key={session.id}
               onClick={() => onSessionSelect(session.id)}
               className={`w-full text-left p-3 rounded-lg transition-colors group focus:outline-none focus:ring-2 focus:ring-purple-500 ${currentSession === session.id
-                  ? "bg-purple-900/30 border border-purple-600"
-                  : "hover:bg-gray-800/50 border border-transparent"
+                ? "bg-purple-900/30 border border-purple-600"
+                : "hover:bg-gray-800/50 border border-transparent"
                 }`}
               aria-label={`Session: ${session.title}, ${session.timestamp}`}
               aria-current={currentSession === session.id ? "true" : undefined}
@@ -90,10 +82,6 @@ export function ChatHistory({ sessions, currentSession, onSessionSelect }: ChatH
         <div className="flex items-center gap-2 text-xs">
           <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" aria-hidden="true"></div>
           <span className="text-gray-400">AI Assistant Online</span>
-        </div>
-        <div className="flex items-center gap-2 text-xs mt-2">
-          <div className="w-2 h-2 bg-purple-500 rounded-full" aria-hidden="true"></div>
-          <span className="text-gray-400">Audio Engine Ready (Purple Theme)</span>
         </div>
       </div>
     </aside>

@@ -21,13 +21,13 @@ export function Login() {
         {/* Header with Logo */}
         <div className="text-center mb-8">
           <div className="flex items-center justify-center gap-3 mb-4">
-            <div className="bg-purple-600 p-3 rounded-lg">
-            </div>
+            <img src="/fahim.jpeg" alt="Fahim" className="w-20 h-20 rounded-full" />
+            <h1 className="text-4xl font-bold text-white mb-2">Fahim</h1>
           </div>
-          <h1 className="text-4xl font-bold text-white mb-2">Fahim</h1>   </div>
+        </div>
 
         {/* Login Form */}
-        <div className="bg-[#1a1a24] rounded-xl p-8 border border-gray-800">       
+        <div className="bg-[#1a1a24] rounded-xl p-8 border border-gray-800">
           <form onSubmit={handleLogin} className="space-y-6">
             {/* Username Field */}
             <div>

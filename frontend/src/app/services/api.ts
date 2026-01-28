@@ -8,6 +8,17 @@ import type {
     UpdateSessionRequest,
 } from "@/app/types/api";
 
+// Re-export types for convenience
+export type {
+    AssistantResponse,
+    Session,
+    ChatHistoryResponse,
+    ChatHistoryAllResponse,
+    UploadResponse,
+    CreateSessionRequest,
+    UpdateSessionRequest,
+};
+
 const API_BASE_URL = "http://localhost:8000";
 
 /**

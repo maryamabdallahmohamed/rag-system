@@ -121,31 +121,36 @@ export function Dashboard() {
 
   // Helper function to parse AI response and extract clean text
   const parseAIResponse = (response: api.AssistantResponse): string => {
-    console.log("[parseAIResponse] Full response:", response);
+    console.log("[parseAIResponse] Full response:", JSON.stringify(response, null, 2));
 
-    // Backend returns: { message, route, result: dispatch_result, service }
-    // dispatch_result can be:
-    //   - For queries: { content: "markdown text" }
+    // Backend returns: { message, route, result, service }
+    // result can be:
+    //   - For queries: { route: "...", result: { content: "markdown" } }
     //   - For actions: { status, action, image, page_number, ... }
 
     let content = "";
 
-    // Priority 1: Check result.content (query responses with markdown)
-    if (response.result?.content) {
+    // Priority 1: Check result.result.content (nested from dispatch_query)
+    if (response.result?.result?.content) {
+      console.log("[parseAIResponse] Using result.result.content:", response.result.result.content);
+      content = response.result.result.content;
+    }
+    // Priority 2: Check result.content (direct content field)
+    else if (response.result?.content) {
       console.log("[parseAIResponse] Using result.content:", response.result.content);
       content = response.result.content;
     }
-    // Priority 2: Check if result is a string (legacy format)
+    // Priority 3: Check if result is a string (legacy format)
     else if (typeof response.result === 'string') {
       console.log("[parseAIResponse] Using result as direct string:", response.result);
       content = response.result;
     }
-    // Priority 3: Check message field (fallback)
+    // Priority 4: Check message field (fallback)
     else if (response.message) {
       console.log("[parseAIResponse] Using message:", response.message);
       content = response.message;
     }
-    // Priority 4: Check for action response (has status but no content)
+    // Priority 5: Check for action response (has status but no content)
     else if (response.result && typeof response.result === 'object') {
       const resultObj = response.result as any;
 
@@ -168,6 +173,9 @@ export function Dashboard() {
         content = resultObj.user_message;
       } else if (resultObj.text) {
         content = resultObj.text;
+      } else {
+        // Last resort: stringify the result
+        content = JSON.stringify(resultObj, null, 2);
       }
     }
 

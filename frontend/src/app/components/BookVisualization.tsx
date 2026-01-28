@@ -34,27 +34,24 @@ export function BookVisualization({ imageData, onClose }: BookVisualizationProps
         </Button>
       </div>
 
-      {/* Breadcrumb */}
-      <div className="px-4 py-3 border-b border-gray-800 bg-[#0a0a0f]">
-        <div className="flex items-center gap-2 text-xs text-gray-400">
-          <span>Egyptian Curriculum</span>
-          <span>/</span>
-          <span>Arabic Literature</span>
-          <span>/</span>
-          <span className="text-purple-400 font-semibold">Classical Poetry</span>
-        </div>
-      </div>
-
       {/* Content Area */}
       <ScrollArea className="flex-1 p-4">
         {imageData ? (
           /* Display Image */
           <div className="space-y-4">
-            <img
-              src={imageData}
-              alt="Book page visualization"
-              className="w-full rounded-lg border border-gray-700"
-            />
+            <div className="relative overflow-hidden rounded-lg border border-gray-700 bg-gray-900/50 p-2">
+              <img
+                src={imageData}
+                alt="Book page visualization"
+                className="w-full h-auto max-h-[800px] object-contain rounded-md transition-transform duration-300 hover:scale-105 cursor-pointer"
+                style={{
+                  minHeight: '400px'
+                }}
+              />
+            </div>
+            <p className="text-xs text-gray-500 text-center italic">
+              Hover over the image to zoom
+            </p>
           </div>
         ) : (
           /* Empty State */

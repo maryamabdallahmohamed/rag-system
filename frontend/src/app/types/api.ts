@@ -13,6 +13,12 @@ export interface AssistantResponse {
         page_number?: number;
         image?: string; // base64 encoded image
         action?: string;
+        route?: string; // For query responses: "qa" | "summarization" | "agents"
+        result?: {
+            content?: string; // Markdown content for query responses
+            [key: string]: any;
+        };
+        content?: string; // Direct content field (alternative structure)
         [key: string]: any;
     };
     service: string;
