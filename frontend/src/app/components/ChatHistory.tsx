@@ -7,9 +7,10 @@ interface ChatHistoryProps {
   sessions: ChatSession[];
   currentSession: string | null;
   onSessionSelect: (sessionId: string) => void;
+  onNewSession: () => void;
 }
 
-export function ChatHistory({ sessions, currentSession, onSessionSelect }: ChatHistoryProps) {
+export function ChatHistory({ sessions, currentSession, onSessionSelect, onNewSession }: ChatHistoryProps) {
   return (
     <aside className="w-64 bg-[#0f0f17] border-r border-gray-800 flex flex-col" aria-label="Chat history sidebar">
       {/* Fahim Logo Header */}
@@ -30,6 +31,7 @@ export function ChatHistory({ sessions, currentSession, onSessionSelect }: ChatH
       {/* New Session Button */}
       <div className="p-3 border-b border-gray-800">
         <Button
+          onClick={onNewSession}
           className="w-full bg-purple-600 hover:bg-purple-700 text-white flex items-center justify-center gap-2 focus:ring-2 focus:ring-purple-500"
           aria-label="Start new study session"
         >

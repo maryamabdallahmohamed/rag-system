@@ -141,9 +141,10 @@ export function ChatArea({ messages, onSendMessage, onPlayAudio, onTriggerVisual
                 <Button
                   onClick={() => fileInputRef.current?.click()}
                   className="bg-purple-600 hover:bg-purple-700 text-white px-8 py-6 text-lg focus:ring-2 focus:ring-purple-500"
+                  disabled={isLoading}
                 >
                   <Upload className="w-5 h-5 mr-2" aria-hidden="true" />
-                  Select Files
+                  {isLoading ? "Processing..." : "Select Files"}
                 </Button>
 
 
@@ -152,66 +153,85 @@ export function ChatArea({ messages, onSendMessage, onPlayAudio, onTriggerVisual
           </div>
         ) : (
           /* Chat Messages */
-          <div className="max-w-4xl mx-auto space-y-6" role="log" aria-live="polite" aria-label="Chat messages">
-            {messages.map((message) => (
-              <div
-                key={message.id}
-                className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}
-              >
-                {message.role === "assistant" && (
-                  <div className="w-10 h-10 rounded-full bg-purple-600 flex items-center justify-center mr-3 flex-shrink-0">
-                    <span className="text-white font-bold" aria-hidden="true">
-                      AI
-                    </span>
+          <div className="max-w-4xl mx-auto space-y-6 relative" role="log" aria-live="polite" aria-label="Chat messages">
+            {/* Loading Overlay */}
+            {isLoading && (
+              <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+                <div className="bg-[#1a1a24] p-8 rounded-lg border border-purple-600/50 shadow-xl">
+                  <div className="flex flex-col items-center gap-4">
+                    <div className="w-16 h-16 border-4 border-purple-600 border-t-transparent rounded-full animate-spin"></div>
+                    <p className="text-white font-medium">Processing...</p>
                   </div>
-                )}
+                </div>
+              </div>
+            )}
 
+            {messages.map((message) => {
+              // Detect if content contains Arabic characters
+              const hasArabic = /[\u0600-\u06FF]/.test(message.content);
+              const textDirection = hasArabic ? 'rtl' : 'ltr';
+
+              return (
                 <div
-                  className={`max-w-2xl rounded-2xl p-5 ${message.role === "user"
-                    ? "bg-purple-600 text-white"
-                    : "bg-[#1a1a24] text-gray-200 border border-gray-800"
-                    }`}
+                  key={message.id}
+                  className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}
                 >
-                  <div className="flex items-start justify-between gap-3 mb-2">
-                    <p className="text-sm font-semibold">
-                      {message.role === "user" ? "Student" : "Fahim AI"}
-                    </p>
-                    <span className="text-xs opacity-70">
-                      {message.timestamp.toLocaleTimeString()}
-                    </span>
-                  </div>
-
-                  {message.role === "assistant" ? (
-                    <div className="prose prose-invert prose-sm max-w-none">
-                      <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                        {message.content}
-                      </ReactMarkdown>
+                  {message.role === "assistant" && (
+                    <div className="w-10 h-10 rounded-full bg-purple-600 flex items-center justify-center mr-3 flex-shrink-0">
+                      <span className="text-white font-bold" aria-hidden="true">
+                        AI
+                      </span>
                     </div>
-                  ) : (
-                    <p className="leading-relaxed">{message.content}</p>
                   )}
 
-                  {message.role === "assistant" && (
-                    <div className="mt-4 pt-4 border-t border-gray-700">
-                      <Button
-                        onClick={() => onPlayAudio(message.id)}
-                        className="bg-purple-600 hover:bg-purple-700 text-white flex items-center gap-2 focus:ring-2 focus:ring-purple-500"
-                        aria-label="Play audio response"
-                      >
-                        <Volume2 className="w-4 h-4" aria-hidden="true" />
-                        <span>Play Audio</span>
-                      </Button>
+                  <div
+                    className={`max-w-2xl rounded-2xl p-5 ${message.role === "user"
+                      ? "bg-purple-600 text-white"
+                      : "bg-[#1a1a24] text-gray-200 border border-gray-800"
+                      }`}
+                    dir={textDirection}
+                  >
+                    <div className="flex items-start justify-between gap-3 mb-2">
+                      <p className="text-sm font-semibold">
+                        {message.role === "user" ? "Student" : "Fahim AI"}
+                      </p>
+                      <span className="text-xs opacity-70">
+                        {message.timestamp.toLocaleTimeString()}
+                      </span>
+                    </div>
+
+                    {message.role === "assistant" ? (
+                      <div className="prose prose-invert prose-sm max-w-none" dir={textDirection}>
+                        <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                          {message.content}
+                        </ReactMarkdown>
+                      </div>
+                    ) : (
+                      <p className="leading-relaxed">{message.content}</p>
+                    )}
+
+                    {message.role === "assistant" && (
+                      <div className="mt-4 pt-4 border-t border-gray-700">
+                        <Button
+                          onClick={() => onPlayAudio(message.id)}
+                          className="bg-purple-600 hover:bg-purple-700 text-white flex items-center gap-2 focus:ring-2 focus:ring-purple-500"
+                          aria-label="Play audio response"
+                        >
+                          <Volume2 className="w-4 h-4" aria-hidden="true" />
+                          <span>Play Audio</span>
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+
+                  {message.role === "user" && (
+                    <div className="w-10 h-10 rounded-full bg-gray-700 flex items-center justify-center ml-3 flex-shrink-0">
+                      <User className="w-5 h-5 text-gray-300" aria-hidden="true" />
                     </div>
                   )}
                 </div>
-
-                {message.role === "user" && (
-                  <div className="w-10 h-10 rounded-full bg-gray-700 flex items-center justify-center ml-3 flex-shrink-0">
-                    <User className="w-5 h-5 text-gray-300" aria-hidden="true" />
-                  </div>
-                )}
-              </div>
-            ))}
+              )
+            })}
           </div>
         )}
       </ScrollArea>

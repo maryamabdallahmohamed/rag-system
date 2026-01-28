@@ -24,13 +24,14 @@ export function Dashboard() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [showBookVisualization, setShowBookVisualization] = useState(false);
   const [bookImageData, setBookImageData] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [uploadLoading, setUploadLoading] = useState(false);
+  const [messageLoading, setMessageLoading] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
-  // Initialize: Create new session on mount
+
+  // Initialize: Load all sessions and auto-select most recent
   useEffect(() => {
-    initializeSession();
-    loadAllSessions();
+    initializeApp();
   }, []);
 
   // Load messages when session changes
@@ -40,7 +41,47 @@ export function Dashboard() {
     }
   }, [currentSession]);
 
-  const initializeSession = async () => {
+  const initializeApp = async () => {
+    try {
+      // First, load all existing sessions
+      const history = await api.getAllChatHistory(50, 0);
+
+      if (history.items.length === 0) {
+        // No sessions exist, create a new one
+        await createNewSession();
+      } else {
+        // Group by session_id and create session objects
+        const sessionMap = new Map<string, ChatSession>();
+
+        history.items.forEach(item => {
+          const sessionId = item.session_id || "default";
+
+          if (!sessionMap.has(sessionId)) {
+            sessionMap.set(sessionId, {
+              id: sessionId,
+              title: item.user_query.substring(0, 30) + "...",
+              timestamp: new Date(item.created_at).toLocaleString(),
+              messages: [],
+            });
+          }
+        });
+
+        const loadedSessions = Array.from(sessionMap.values());
+        setSessions(loadedSessions);
+
+        // Auto-select the most recent session (first in the list)
+        if (loadedSessions.length > 0) {
+          setCurrentSession(loadedSessions[0].id);
+        }
+      }
+    } catch (error) {
+      console.error("Failed to initialize app:", error);
+      // Fallback: create a new session
+      await createNewSession();
+    }
+  };
+
+  const createNewSession = async () => {
     try {
       const session = await api.createSession({
         title: "New Chat",
@@ -49,12 +90,14 @@ export function Dashboard() {
       setCurrentSession(session.session_id);
 
       // Add to sessions list
-      setSessions(prev => [{
+      const newSession: ChatSession = {
         id: session.session_id,
         title: "New Chat",
         timestamp: "Just now",
         messages: [],
-      }, ...prev]);
+      };
+
+      setSessions(prev => [newSession, ...prev]);
     } catch (error) {
       console.error("Failed to create session:", error);
     }
@@ -88,7 +131,7 @@ export function Dashboard() {
 
   const loadChatHistory = async (sessionId: string) => {
     try {
-      setIsLoading(true);
+      setUploadLoading(true);
       const history = await api.getChatHistory(sessionId, 100, 0);
 
       const loadedMessages: Message[] = history.items.map(item => [
@@ -111,12 +154,17 @@ export function Dashboard() {
       console.error("Failed to load chat history:", error);
       setMessages([]);
     } finally {
-      setIsLoading(false);
+      setUploadLoading(false);
     }
   };
 
   const handleSessionSelect = (sessionId: string) => {
     setCurrentSession(sessionId);
+  };
+
+  const handleNewSession = async () => {
+    setMessages([]); // Clear current messages
+    await createNewSession();
   };
 
   // Helper function to parse AI response and extract clean text
@@ -211,7 +259,7 @@ export function Dashboard() {
     };
 
     setMessages((prev) => [...prev, userMessage]);
-    setIsLoading(true);
+    setMessageLoading(true);
 
     try {
       // Call assistant API
@@ -272,7 +320,7 @@ export function Dashboard() {
 
       setMessages((prev) => [...prev, errorMessage]);
     } finally {
-      setIsLoading(false);
+      setMessageLoading(false);
     }
   };
 
@@ -318,7 +366,7 @@ export function Dashboard() {
   const handleFileUpload = async (files: File[]) => {
     if (files.length === 0) return;
 
-    setIsLoading(true);
+    setUploadLoading(true);
 
     try {
       for (const file of files) {
@@ -346,7 +394,7 @@ export function Dashboard() {
 
       setMessages((prev) => [...prev, errorMessage]);
     } finally {
-      setIsLoading(false);
+      setUploadLoading(false);
     }
   };
 
@@ -357,6 +405,7 @@ export function Dashboard() {
         sessions={sessions}
         currentSession={currentSession}
         onSessionSelect={handleSessionSelect}
+        onNewSession={handleNewSession}
       />
 
       {/* Center - Main Chat Area */}
@@ -366,7 +415,7 @@ export function Dashboard() {
         onPlayAudio={handlePlayAudio}
         onTriggerVisualization={handleTriggerVisualization}
         onFileUpload={handleFileUpload}
-        isLoading={isLoading}
+        isLoading={uploadLoading}
         sessionId={currentSession}
       />
 
