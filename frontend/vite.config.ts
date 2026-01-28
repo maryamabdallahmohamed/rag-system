@@ -16,4 +16,13 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
+  server: {
+    // Fix for 431 Request Header Fields Too Large
+    hmr: {
+      clientPort: 5173,
+    },
+    headers: {
+      'Cache-Control': 'no-store',
+    },
+  },
 })

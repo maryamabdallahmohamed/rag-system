@@ -8,12 +8,15 @@ import type { Message } from "@/app/pages/Dashboard";
 
 interface ChatAreaProps {
   messages: Message[];
-  onSendMessage: (content: string, isVoice: boolean) => void;
+  onSendMessage: (content: string, isVoice: boolean, audioBlob?: Blob) => void;
   onPlayAudio: (messageId: string) => void;
   onTriggerVisualization: () => void;
+  onFileUpload: (files: File[]) => void;
+  isLoading: boolean;
+  sessionId: string | null;
 }
 
-export function ChatArea({ messages, onSendMessage, onPlayAudio, onTriggerVisualization }: ChatAreaProps) {
+export function ChatArea({ messages, onSendMessage, onPlayAudio, onTriggerVisualization, onFileUpload, isLoading, sessionId }: ChatAreaProps) {
   const [input, setInput] = useState("");
   const [isRecording, setIsRecording] = useState(false);
   const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
@@ -37,11 +40,12 @@ export function ChatArea({ messages, onSendMessage, onPlayAudio, onTriggerVisual
     if (e.target.files) {
       const files = Array.from(e.target.files);
       setUploadedFiles((prev) => [...prev, ...files]);
+      onFileUpload(files);
     }
   };
 
-  const handleVoiceRecordingComplete = (transcript: string) => {
-    onSendMessage(transcript, true);
+  const handleVoiceRecordingComplete = (audioBlob: Blob) => {
+    onSendMessage("", true, audioBlob);
     setIsRecording(false);
   };
 
@@ -52,13 +56,21 @@ export function ChatArea({ messages, onSendMessage, onPlayAudio, onTriggerVisual
       {/* Top Navigation Bar */}
       <header className="bg-[#0f0f17] border-b border-gray-800 px-6 py-4" role="banner">
         <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-white">
-              Welcome back, <span className="text-purple-400">Student</span>
-            </h1>
-            <p className="text-sm text-gray-400 mt-1">
-              What would you like to learn today? Fahim is ready to read for you.
-            </p>
+          <div className="flex items-center gap-4">
+            {/* Fahim Logo */}
+            <img
+              src="/fahim.jpeg"
+              alt="Fahim AI"
+              className="w-12 h-12 rounded-full"
+            />
+            <div>
+              <h1 className="text-2xl font-bold text-white">
+                <span className="text-purple-400">Fahim</span> AI Assistant
+              </h1>
+              <p className="text-sm text-gray-400 mt-1">
+                Your educational companion - Ready to help you learn
+              </p>
+            </div>
           </div>
 
           <div className="flex items-center gap-3">
@@ -66,7 +78,7 @@ export function ChatArea({ messages, onSendMessage, onPlayAudio, onTriggerVisual
               <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" aria-hidden="true"></div>
               <span className="text-sm text-green-400">System Ready</span>
             </div>
-            
+
             <Button
               variant="ghost"
               size="icon"
@@ -93,6 +105,19 @@ export function ChatArea({ messages, onSendMessage, onPlayAudio, onTriggerVisual
             >
               <User className="w-5 h-5" />
             </Button>
+          </div>
+        </div>
+        <div className="p-4 border-b border-gray-800">
+          <div className="flex items-center gap-3">
+            <img
+              src="/fahim.jpeg"
+              alt="Fahim"
+              className="w-10 h-10 rounded-full"
+            />
+            <div>
+              <h2 className="text-lg font-bold text-white">Fahim</h2>
+              <p className="text-xs text-gray-400">Educational AI</p>
+            </div>
           </div>
         </div>
       </header>
@@ -181,11 +206,10 @@ export function ChatArea({ messages, onSendMessage, onPlayAudio, onTriggerVisual
                 )}
 
                 <div
-                  className={`max-w-2xl rounded-2xl p-5 ${
-                    message.role === "user"
-                      ? "bg-purple-600 text-white"
-                      : "bg-[#1a1a24] text-gray-200 border border-gray-800"
-                  }`}
+                  className={`max-w-2xl rounded-2xl p-5 ${message.role === "user"
+                    ? "bg-purple-600 text-white"
+                    : "bg-[#1a1a24] text-gray-200 border border-gray-800"
+                    }`}
                 >
                   <div className="flex items-start justify-between gap-3 mb-2">
                     <p className="text-sm font-semibold">

@@ -247,11 +247,18 @@ export function hasImage(response: AssistantResponse): boolean {
 /**
  * Extract base64 image from assistant response
  * @param response - Assistant API response
- * @returns Base64 image string or null
+ * @returns Base64 image string with data URI prefix or null
  */
 export function extractImage(response: AssistantResponse): string | null {
     if (hasImage(response)) {
-        return response.result.image;
+        const base64Data = response.result.image;
+        if (!base64Data) return null;
+
+        // Add data URI prefix if not already present
+        if (base64Data.startsWith('data:')) {
+            return base64Data;
+        }
+        return `data:image/png;base64,${base64Data}`;
     }
     return null;
 }

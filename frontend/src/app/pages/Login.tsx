@@ -12,7 +12,6 @@ export function Login() {
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    // Dummy login - accepts any credentials
     navigate("/dashboard");
   };
 
@@ -23,30 +22,12 @@ export function Login() {
         <div className="text-center mb-8">
           <div className="flex items-center justify-center gap-3 mb-4">
             <div className="bg-purple-600 p-3 rounded-lg">
-              <GraduationCap className="w-8 h-8 text-white" aria-hidden="true" />
             </div>
           </div>
-          <h1 className="text-4xl font-bold text-white mb-2">Fahim</h1>
-          <p className="text-gray-400">Empowering your learning journey with audio-first education</p>
-        </div>
-
-        {/* Audio Instruction Button */}
-        <div className="mb-6 text-center">
-          <button
-            type="button"
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-purple-600 hover:bg-purple-700 text-white transition-colors focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 focus:ring-offset-[#0a0a0f]"
-            aria-label="Listen to screen instructions"
-          >
-            <Volume2 className="w-5 h-5" aria-hidden="true" />
-            <span>Listen to Instructions</span>
-          </button>
-          <p className="text-sm text-gray-500 mt-2">Click above to hear the screen contents</p>
-        </div>
+          <h1 className="text-4xl font-bold text-white mb-2">Fahim</h1>   </div>
 
         {/* Login Form */}
-        <div className="bg-[#1a1a24] rounded-xl p-8 border border-gray-800">
-          <h2 className="text-2xl font-bold text-white mb-6">Welcome Back</h2>
-          
+        <div className="bg-[#1a1a24] rounded-xl p-8 border border-gray-800">       
           <form onSubmit={handleLogin} className="space-y-6">
             {/* Username Field */}
             <div>
