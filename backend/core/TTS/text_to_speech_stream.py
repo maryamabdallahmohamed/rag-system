@@ -16,7 +16,7 @@ if not ELEVENLABS_API_KEY:
 
 client = ElevenLabs(api_key=ELEVENLABS_API_KEY)
 
-EGYPTIAN_VOICE_ID = "DWMVT5WflKt0P8OPpIrY"  # replace with an Egyptian / Arabic voice if you have one
+EGYPTIAN_VOICE_ID = "VqHyN6PYNu3uNKGdbxKscle"  # replace with an Egyptian / Arabic voice if you have one
 
 
 def clean_text_for_speech(text: str) -> str:

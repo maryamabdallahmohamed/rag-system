@@ -97,15 +97,15 @@ export function VoiceRecorder({
   }
 
   return (
-    <div className="bg-[#1a1a24] border border-purple-600 rounded-xl p-6 max-w-md mx-auto">
-      <div className="text-center mb-6">
+    <div className="bg-[#1a1a24] border border-purple-600 rounded-xl p-4 max-w-md mx-auto">
+      <div className="text-center mb-4">
         <motion.div
-          className="inline-flex items-center justify-center mb-3"
+          className="inline-flex items-center justify-center mb-2"
           animate={{ scale: isRecording ? [1, 1.08, 1] : 1 }}
           transition={{ repeat: Infinity, duration: 1.4 }}
         >
-          <div className="p-4 rounded-full bg-purple-600">
-            <Mic className="w-8 h-8 text-white" />
+          <div className="p-3 rounded-full bg-purple-600">
+            <Mic className="w-6 h-6 text-white" />
           </div>
         </motion.div>
 
@@ -113,13 +113,13 @@ export function VoiceRecorder({
           Fahim is listening
         </h3>
 
-        <div className="mt-2 text-lg font-mono text-white">
+        <div className="mt-1 text-base font-mono text-white">
           {formatTime(recordingTime)}
         </div>
       </div>
 
       {/* Waveform */}
-      <div className="flex items-end justify-center gap-1 h-24 mb-6">
+      <div className="flex items-end justify-center gap-1 h-16 mb-4">
         {waveformBars.map((bar) => (
           <motion.div
             key={bar}

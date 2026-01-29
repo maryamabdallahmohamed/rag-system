@@ -3,6 +3,8 @@ import { ChatHistory } from "@/app/components/ChatHistory";
 import { ChatArea } from "@/app/components/ChatArea";
 import { BookVisualization } from "@/app/components/BookVisualization";
 import * as api from "@/app/services/api";
+import { useLocalStorage } from "@/app/utils/useLocalStorage";
+import { normalizeMessage } from "@/app/utils/messageNormalizer";
 
 export interface Message {
   id: string;
@@ -22,11 +24,13 @@ export function Dashboard() {
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [currentSession, setCurrentSession] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
-  const [showBookVisualization, setShowBookVisualization] = useState(false);
   const [bookImageData, setBookImageData] = useState<string | null>(null);
   const [uploadLoading, setUploadLoading] = useState(false);
-  const [messageLoading, setMessageLoading] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  // UI State with localStorage persistence
+  const [sidebarWidth, setSidebarWidth] = useLocalStorage('sidebar-width', 280);
+  const [sidebarCollapsed, setSidebarCollapsed] = useLocalStorage('sidebar-collapsed', false);
 
 
   // Initialize: Load all sessions and auto-select most recent
@@ -40,6 +44,20 @@ export function Dashboard() {
       loadChatHistory(currentSession);
     }
   }, [currentSession]);
+
+  // Mobile detection and auto-collapse
+  useEffect(() => {
+    const checkMobile = () => {
+      const mobile = window.innerWidth <= 768;
+      if (mobile && !sidebarCollapsed) {
+        setSidebarCollapsed(true);
+      }
+    };
+
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, [sidebarCollapsed, setSidebarCollapsed]);
 
   const initializeApp = async () => {
     try {
@@ -103,31 +121,7 @@ export function Dashboard() {
     }
   };
 
-  const loadAllSessions = async () => {
-    try {
-      const history = await api.getAllChatHistory(50, 0);
 
-      // Group by session_id and create session objects
-      const sessionMap = new Map<string, ChatSession>();
-
-      history.items.forEach(item => {
-        const sessionId = item.session_id || "default";
-
-        if (!sessionMap.has(sessionId)) {
-          sessionMap.set(sessionId, {
-            id: sessionId,
-            title: item.user_query.substring(0, 30) + "...",
-            timestamp: new Date(item.created_at).toLocaleString(),
-            messages: [],
-          });
-        }
-      });
-
-      setSessions(Array.from(sessionMap.values()));
-    } catch (error) {
-      console.error("Failed to load sessions:", error);
-    }
-  };
 
   const loadChatHistory = async (sessionId: string) => {
     try {
@@ -170,11 +164,6 @@ export function Dashboard() {
   // Helper function to parse AI response and extract clean text
   const parseAIResponse = (response: api.AssistantResponse): string => {
     console.log("[parseAIResponse] Full response:", JSON.stringify(response, null, 2));
-
-    // Backend returns: { message, route, result, service }
-    // result can be:
-    //   - For queries: { route: "...", result: { content: "markdown" } }
-    //   - For actions: { status, action, image, page_number, ... }
 
     let content = "";
 
@@ -227,25 +216,11 @@ export function Dashboard() {
       }
     }
 
-    // If content looks like Python dict (starts with {'content': ...})
-    if (content && content.trim().startsWith("{'content':")) {
-      try {
-        // Handle Python-style single quotes
-        const jsonStr = content.replace(/'/g, '"');
-        const parsed = JSON.parse(jsonStr);
+    // Use normalizeMessage utility to clean the content
+    const normalized = normalizeMessage(content);
+    console.log("[parseAIResponse] Normalized content:", normalized.displayText);
 
-        console.log("[parseAIResponse] Parsed Python dict:", parsed);
-
-        if (parsed.content) {
-          content = parsed.content;
-        }
-      } catch (e) {
-        console.log("[parseAIResponse] Python dict parsing failed");
-      }
-    }
-
-    console.log("[parseAIResponse] Final content:", content);
-    return content;
+    return normalized.displayText;
   };
 
   const handleSendMessage = async (content: string, isVoice: boolean, audioBlob?: Blob) => {
@@ -259,7 +234,6 @@ export function Dashboard() {
     };
 
     setMessages((prev) => [...prev, userMessage]);
-    setMessageLoading(true);
 
     try {
       // Call assistant API
@@ -301,7 +275,6 @@ export function Dashboard() {
         console.log("[handleSendMessage] Image data extracted:", imageData ? "Yes" : "No");
         if (imageData) {
           setBookImageData(imageData);
-          setShowBookVisualization(true);
         }
       }
 
@@ -319,8 +292,6 @@ export function Dashboard() {
       };
 
       setMessages((prev) => [...prev, errorMessage]);
-    } finally {
-      setMessageLoading(false);
     }
   };
 
@@ -359,10 +330,6 @@ export function Dashboard() {
     }
   };
 
-  const handleTriggerVisualization = () => {
-    setShowBookVisualization(true);
-  };
-
   const handleFileUpload = async (files: File[]) => {
     if (files.length === 0) return;
 
@@ -398,6 +365,14 @@ export function Dashboard() {
     }
   };
 
+  const handleSidebarResize = (newWidth: number) => {
+    setSidebarWidth(newWidth);
+  };
+
+  const handleToggleCollapse = () => {
+    setSidebarCollapsed(!sidebarCollapsed);
+  };
+
   return (
     <div className="h-screen bg-[#0a0a0f] flex overflow-hidden">
       {/* Left Sidebar - Chat History */}
@@ -406,6 +381,10 @@ export function Dashboard() {
         currentSession={currentSession}
         onSessionSelect={handleSessionSelect}
         onNewSession={handleNewSession}
+        width={sidebarWidth}
+        isCollapsed={sidebarCollapsed}
+        onResize={handleSidebarResize}
+        onToggleCollapse={handleToggleCollapse}
       />
 
       {/* Center - Main Chat Area */}
@@ -413,17 +392,16 @@ export function Dashboard() {
         messages={messages}
         onSendMessage={handleSendMessage}
         onPlayAudio={handlePlayAudio}
-        onTriggerVisualization={handleTriggerVisualization}
         onFileUpload={handleFileUpload}
         isLoading={uploadLoading}
         sessionId={currentSession}
       />
 
-      {/* Right Panel - Book Visualization */}
-      {showBookVisualization && (
+      {/* Right Panel - Book Visualization (only when image exists) */}
+      {bookImageData && (
         <BookVisualization
           imageData={bookImageData}
-          onClose={() => setShowBookVisualization(false)}
+          onClose={() => setBookImageData(null)}
         />
       )}
     </div>

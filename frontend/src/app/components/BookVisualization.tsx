@@ -1,18 +1,39 @@
-import { X, ZoomIn, Eye, BookOpen } from "lucide-react";
+import { X, BookOpen } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
 import { ScrollArea } from "@/app/components/ui/scroll-area";
+import { useState } from "react";
 
 interface BookVisualizationProps {
   imageData: string | null;
   onClose: () => void;
+  width?: number;
 }
 
-export function BookVisualization({ imageData, onClose }: BookVisualizationProps) {
+export function BookVisualization({ imageData, onClose, width = 460 }: BookVisualizationProps) {
+  const [zoomOrigin, setZoomOrigin] = useState({ x: 50, y: 50 });
+  const [isZoomed, setIsZoomed] = useState(false);
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 100;
+    const y = ((e.clientY - rect.top) / rect.height) * 100;
+    setZoomOrigin({ x, y });
+  };
+
+  const handleMouseEnter = () => {
+    setIsZoomed(true);
+  };
+
+  const handleMouseLeave = () => {
+    setIsZoomed(false);
+  };
+
   return (
     <aside
-      className="w-96 bg-[#0f0f17] border-l border-gray-800 flex flex-col"
+      className="bg-[#0f0f17] border-l border-gray-800 flex flex-col transition-all duration-200 ease-in-out"
       role="complementary"
       aria-label="Book visualization panel"
+      style={{ width: `${width}px`, minWidth: `${width}px` }}
     >
       {/* Header */}
       <div className="flex items-center justify-between p-4 border-b border-gray-800">
@@ -35,21 +56,28 @@ export function BookVisualization({ imageData, onClose }: BookVisualizationProps
       </div>
 
       {/* Content Area */}
-      <ScrollArea className="flex-1 p-4">
+      <ScrollArea className="flex-1 p-6">
         {imageData ? (
-          /* Display Image */
+          /* Display Image with Hover Zoom */
           <div className="space-y-4">
-            <div className="relative overflow-hidden rounded-lg border border-gray-700 bg-gray-900/50 p-2">
+            <div
+              className="relative overflow-hidden rounded-lg border border-gray-700 bg-gray-900/50 p-2 cursor-zoom-in"
+              onMouseMove={handleMouseMove}
+              onMouseEnter={handleMouseEnter}
+              onMouseLeave={handleMouseLeave}
+            >
               <img
                 src={imageData}
                 alt="Book page visualization"
-                className="w-full h-auto max-h-[800px] object-contain rounded-md transition-transform duration-300 hover:scale-105 cursor-pointer"
+                className="w-full h-auto max-h-[800px] object-contain rounded-md transition-transform duration-150 ease-out"
                 style={{
-                  minHeight: '400px'
+                  minHeight: '400px',
+                  transform: isZoomed ? 'scale(2)' : 'scale(1)',
+                  transformOrigin: `${zoomOrigin.x}% ${zoomOrigin.y}%`,
                 }}
               />
             </div>
-            <p className="text-xs text-gray-500 text-center italic">
+            <p className="text-xs text-gray-500 text-center italic hidden md:block">
               Hover over the image to zoom
             </p>
           </div>
@@ -60,64 +88,28 @@ export function BookVisualization({ imageData, onClose }: BookVisualizationProps
               <BookOpen className="w-16 h-16 text-purple-400" aria-hidden="true" />
             </div>
 
-            <h3 className="text-xl font-bold text-white mb-3">No Page Loaded</h3>
-            <p className="text-sm text-gray-400 max-w-xs mb-8">
+            <h3 className="text-xl font-bold text-white mb-3">No Page to Preview Yet</h3>
+            <p className="text-sm text-gray-400 max-w-xs mb-6">
               Ask Fahim to show a specific page, diagram, or section from your curriculum.
             </p>
 
-            {/* Loading Animation */}
-            <div className="space-y-3 w-full">
+            <div className="space-y-2 w-full max-w-xs">
               <div className="h-2 bg-purple-600/30 rounded-full animate-pulse"></div>
               <div className="h-2 bg-purple-600/20 rounded-full animate-pulse delay-75"></div>
               <div className="h-2 bg-purple-600/10 rounded-full animate-pulse delay-150"></div>
             </div>
 
-            <p className="text-xs text-gray-500 mt-8 italic">
-              "I'm currently scanning the relevant pages of your textbook to find the specific
-              diagram..."
+            <p className="text-xs text-gray-500 mt-8 italic max-w-xs">
+              Try saying: "Show me page 5" or "Display the diagram about photosynthesis"
             </p>
           </div>
         )}
       </ScrollArea>
 
-      {/* Control Buttons */}
-      <div className="p-4 border-t border-gray-800 space-y-3">
-        <div className="grid grid-cols-2 gap-2">
-          <Button
-            variant="outline"
-            className="border-gray-700 text-gray-300 hover:bg-gray-800 focus:ring-2 focus:ring-purple-500 flex items-center justify-center gap-2"
-            aria-label="Zoom in on page"
-            disabled={!imageData}
-          >
-            <ZoomIn className="w-4 h-4" aria-hidden="true" />
-            <span className="text-sm">Zoom</span>
-          </Button>
-
-          <Button
-            variant="outline"
-            className="border-gray-700 text-gray-300 hover:bg-gray-800 focus:ring-2 focus:ring-purple-500 flex items-center justify-center gap-2"
-            aria-label="OCR text recognition"
-            disabled={!imageData}
-          >
-            <Eye className="w-4 h-4" aria-hidden="true" />
-            <span className="text-sm">OCR</span>
-          </Button>
-        </div>
-
-        <Button
-          className="w-full bg-purple-600 hover:bg-purple-700 text-white focus:ring-2 focus:ring-purple-500"
-          aria-label="Browse library"
-        >
-          <BookOpen className="w-4 h-4 mr-2" aria-hidden="true" />
-          Browse My Library
-        </Button>
-      </div>
-
       {/* Status Footer */}
       <div className="px-4 py-3 border-t border-gray-800 bg-[#0a0a0f]">
-        <div className="text-xs text-right text-gray-500">
-          <p>Session: 12:45 PM</p>
-          <p className="mt-1">Accessibility: High</p>
+        <div className="text-xs text-center text-gray-500">
+          <p>Educational Content Viewer</p>
         </div>
       </div>
     </aside>

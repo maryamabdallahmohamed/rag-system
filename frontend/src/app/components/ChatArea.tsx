@@ -1,5 +1,5 @@
-import { useState, useRef } from "react";
-import { Settings, Bell, User, Upload, FileUp, Mic, Send, Volume2 } from "lucide-react";
+import { useState, useRef, useEffect } from "react";
+import { Settings, Bell, User, Upload, FileUp, Mic, Send, Speaker, ChevronDown } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
 import { Textarea } from "@/app/components/ui/textarea";
 import { ScrollArea } from "@/app/components/ui/scroll-area";
@@ -7,22 +7,30 @@ import { VoiceRecorder } from "@/app/components/VoiceRecorder";
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import type { Message } from "@/app/pages/Dashboard";
+import { normalizeMessage, formatDebugData } from "@/app/utils/messageNormalizer";
 
 interface ChatAreaProps {
   messages: Message[];
   onSendMessage: (content: string, isVoice: boolean, audioBlob?: Blob) => void;
   onPlayAudio: (messageId: string) => void;
-  onTriggerVisualization: () => void;
   onFileUpload: (files: File[]) => void;
   isLoading: boolean;
   sessionId: string | null;
 }
 
-export function ChatArea({ messages, onSendMessage, onPlayAudio, onTriggerVisualization, onFileUpload, isLoading, sessionId }: ChatAreaProps) {
+export function ChatArea({ messages, onSendMessage, onPlayAudio, onFileUpload, isLoading }: ChatAreaProps) {
   const [input, setInput] = useState("");
   const [isRecording, setIsRecording] = useState(false);
   const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
+  const [expandedDebug, setExpandedDebug] = useState<Set<string>>(new Set());
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // Auto-scroll to bottom when new messages arrive
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
 
   const handleSendText = () => {
     if (input.trim()) {
@@ -51,6 +59,18 @@ export function ChatArea({ messages, onSendMessage, onPlayAudio, onTriggerVisual
     setIsRecording(false);
   };
 
+  const toggleDebug = (messageId: string) => {
+    setExpandedDebug(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(messageId)) {
+        newSet.delete(messageId);
+      } else {
+        newSet.add(messageId);
+      }
+      return newSet;
+    });
+  };
+
   const hasUploadedDocuments = uploadedFiles.length > 0;
 
   return (
@@ -58,8 +78,6 @@ export function ChatArea({ messages, onSendMessage, onPlayAudio, onTriggerVisual
       {/* Top Navigation Bar */}
       <header className="bg-[#0f0f17] border-b border-gray-800 px-6 py-4" role="banner">
         <div className="flex items-center justify-between">
-
-
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-2 px-3 py-2 bg-green-900/20 border border-green-600/30 rounded-lg">
               <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" aria-hidden="true"></div>
@@ -69,7 +87,7 @@ export function ChatArea({ messages, onSendMessage, onPlayAudio, onTriggerVisual
             <Button
               variant="ghost"
               size="icon"
-              className="text-gray-400 hover:text-white focus:ring-2 focus:ring-purple-500"
+              className="text-gray-400 hover:text-white hover:bg-gray-800 focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0f0f17]"
               aria-label="Settings"
             >
               <Settings className="w-5 h-5" />
@@ -78,7 +96,7 @@ export function ChatArea({ messages, onSendMessage, onPlayAudio, onTriggerVisual
             <Button
               variant="ghost"
               size="icon"
-              className="text-gray-400 hover:text-white focus:ring-2 focus:ring-purple-500"
+              className="text-gray-400 hover:text-white hover:bg-gray-800 focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0f0f17]"
               aria-label="Notifications"
             >
               <Bell className="w-5 h-5" />
@@ -87,30 +105,17 @@ export function ChatArea({ messages, onSendMessage, onPlayAudio, onTriggerVisual
             <Button
               variant="ghost"
               size="icon"
-              className="text-gray-400 hover:text-white focus:ring-2 focus:ring-purple-500"
+              className="text-gray-400 hover:text-white hover:bg-gray-800 focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0f0f17]"
               aria-label="User profile"
             >
               <User className="w-5 h-5" />
             </Button>
           </div>
         </div>
-        <div className="p-4 border-b border-gray-800">
-          <div className="flex items-center gap-3">
-            <img
-              src="/fahim.jpeg"
-              alt="Fahim"
-              className="w-10 h-10 rounded-full"
-            />
-            <div>
-              <h2 className="text-lg font-bold text-white">Fahim</h2>
-              <p className="text-xs text-gray-400">Educational AI</p>
-            </div>
-          </div>
-        </div>
       </header>
 
       {/* Chat Messages or Upload Zone */}
-      <ScrollArea className="flex-1 p-6">
+      <ScrollArea className="flex-1 p-6" ref={scrollAreaRef}>
         {!hasUploadedDocuments && messages.length === 0 ? (
           /* Initial Upload Zone */
           <div className="max-w-3xl mx-auto flex items-center justify-center min-h-full">
@@ -140,20 +145,18 @@ export function ChatArea({ messages, onSendMessage, onPlayAudio, onTriggerVisual
 
                 <Button
                   onClick={() => fileInputRef.current?.click()}
-                  className="bg-purple-600 hover:bg-purple-700 text-white px-8 py-6 text-lg focus:ring-2 focus:ring-purple-500"
+                  className="bg-purple-600 hover:bg-purple-700 text-white px-8 py-6 text-lg focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-2"
                   disabled={isLoading}
                 >
                   <Upload className="w-5 h-5 mr-2" aria-hidden="true" />
                   {isLoading ? "Processing..." : "Select Files"}
                 </Button>
-
-
               </div>
             </div>
           </div>
         ) : (
           /* Chat Messages */
-          <div className="max-w-4xl mx-auto space-y-6 relative" role="log" aria-live="polite" aria-label="Chat messages">
+          <div className="max-w-3xl mx-auto space-y-6 relative" role="log" aria-live="polite" aria-label="Chat messages">
             {/* Loading Overlay */}
             {isLoading && (
               <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
@@ -167,78 +170,103 @@ export function ChatArea({ messages, onSendMessage, onPlayAudio, onTriggerVisual
             )}
 
             {messages.map((message) => {
-              // Detect if content contains Arabic characters
+              const isUser = message.role === 'user';
               const hasArabic = /[\u0600-\u06FF]/.test(message.content);
-              const textDirection = hasArabic ? 'rtl' : 'ltr';
+
+              // Normalize message content (extract from JSON if needed)
+              const normalized = message.role === 'assistant'
+                ? normalizeMessage(message.content)
+                : { displayText: message.content, hasDebugData: false };
 
               return (
                 <div
                   key={message.id}
-                  className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}
+                  className={`flex ${isUser ? 'justify-end' : 'justify-start'} mb-4`}
                 >
-                  {message.role === "assistant" && (
+                  {!isUser && (
                     <div className="w-10 h-10 rounded-full bg-purple-600 flex items-center justify-center mr-3 flex-shrink-0">
-                      <span className="text-white font-bold" aria-hidden="true">
+                      <span className="text-white font-bold text-sm" aria-hidden="true">
                         AI
                       </span>
                     </div>
                   )}
 
                   <div
-                    className={`max-w-2xl rounded-2xl p-5 ${message.role === "user"
-                      ? "bg-purple-600 text-white"
-                      : "bg-[#1a1a24] text-gray-200 border border-gray-800"
-                      }`}
-                    dir={textDirection}
+                    className={`
+                      max-w-2xl px-4 py-3 rounded-2xl shadow-sm
+                      ${isUser
+                        ? 'bg-purple-600 text-white rounded-tr-none'
+                        : 'bg-[#242432] text-gray-100 border border-white/10 rounded-tl-none'}
+                    `}
+                    style={{ direction: hasArabic ? 'rtl' : 'ltr' }}
                   >
-                    <div className="flex items-start justify-between gap-3 mb-2">
-                      <p className="text-sm font-semibold">
-                        {message.role === "user" ? "Student" : "Fahim AI"}
-                      </p>
-                      <span className="text-xs opacity-70">
-                        {message.timestamp.toLocaleTimeString()}
-                      </span>
-                    </div>
-
-                    {message.role === "assistant" ? (
-                      <div className="prose prose-invert prose-sm max-w-none" dir={textDirection}>
-                        <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                          {message.content}
-                        </ReactMarkdown>
+                    {/* Message Content */}
+                    {isUser ? (
+                      <div className={`text-sm md:text-base leading-relaxed ${hasArabic ? 'font-arabic' : ''}`}>
+                        {normalized.displayText}
                       </div>
                     ) : (
-                      <p className="leading-relaxed">{message.content}</p>
+                      <>
+                        <div className={`prose prose-invert prose-sm max-w-none ${hasArabic ? 'font-arabic' : ''}`} style={{ lineHeight: hasArabic ? '1.8' : '1.6' }}>
+                          <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                            {normalized.displayText}
+                          </ReactMarkdown>
+                        </div>
+
+                        {/* Debug Details Section */}
+                        {normalized.hasDebugData && (
+                          <div className="mt-3 pt-3 border-t border-gray-700/50">
+                            <button
+                              onClick={() => toggleDebug(message.id)}
+                              className="text-xs text-gray-400 hover:text-gray-300 flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 rounded"
+                            >
+                              <ChevronDown
+                                className={`w-3 h-3 transition-transform ${expandedDebug.has(message.id) ? 'rotate-180' : ''}`}
+                              />
+                              {expandedDebug.has(message.id) ? 'Hide Details' : 'Show Details'}
+                            </button>
+                            {expandedDebug.has(message.id) && (
+                              <pre className="mt-2 p-2 bg-gray-900 rounded text-xs overflow-x-auto text-gray-300">
+                                {formatDebugData(normalized.rawData)}
+                              </pre>
+                            )}
+                          </div>
+                        )}
+                      </>
                     )}
 
-                    {message.role === "assistant" && (
-                      <div className="mt-4 pt-4 border-t border-gray-700">
-                        <Button
-                          onClick={() => onPlayAudio(message.id)}
-                          className="bg-purple-600 hover:bg-purple-700 text-white flex items-center gap-2 focus:ring-2 focus:ring-purple-500"
-                          aria-label="Play audio response"
-                        >
-                          <Volume2 className="w-4 h-4" aria-hidden="true" />
-                          <span>Play Audio</span>
-                        </Button>
-                      </div>
-                    )}
+                    {/* Action Bar (Timestamp/Audio Button) */}
+                    <div className={`mt-2 flex items-center gap-3 ${isUser ? 'justify-start' : 'justify-end'} opacity-70`}>
+                      <Button
+                        onClick={() => onPlayAudio(message.id)}
+                        size="sm"
+                        className="h-7 bg-transparent hover:bg-white/10 text-xs border border-white/20"
+                      >
+                        <Speaker className="w-3 h-3 mr-1" />
+                        Play
+                      </Button>
+                      <span className="text-[10px] uppercase tracking-widest">
+                        {new Date(message.timestamp || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </span>
+                    </div>
                   </div>
 
-                  {message.role === "user" && (
+                  {isUser && (
                     <div className="w-10 h-10 rounded-full bg-gray-700 flex items-center justify-center ml-3 flex-shrink-0">
                       <User className="w-5 h-5 text-gray-300" aria-hidden="true" />
                     </div>
                   )}
                 </div>
-              )
+              );
             })}
+            <div ref={messagesEndRef} />
           </div>
         )}
       </ScrollArea>
 
       {/* Input Area */}
       <div className="border-t border-gray-800 bg-[#0f0f17] p-6">
-        <div className="max-w-4xl mx-auto">
+        <div className="max-w-3xl mx-auto">
           {isRecording ? (
             <VoiceRecorder
               onRecordingComplete={handleVoiceRecordingComplete}
@@ -252,7 +280,7 @@ export function ChatArea({ messages, onSendMessage, onPlayAudio, onTriggerVisual
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={handleKeyPress}
                   placeholder="Ask Fahim anything about your lesson..."
-                  className="min-h-[120px] bg-[#1a1a24] border-gray-700 text-white placeholder:text-gray-500 focus:border-purple-500 focus:ring-purple-500 resize-none pr-12"
+                  className="min-h-[100px] bg-[#1a1a24] border-gray-700 text-white placeholder:text-gray-500 focus:border-purple-500 focus:ring-purple-500 resize-none pr-12"
                   aria-label="Message input"
                 />
 
@@ -260,7 +288,7 @@ export function ChatArea({ messages, onSendMessage, onPlayAudio, onTriggerVisual
                   variant="ghost"
                   size="icon"
                   onClick={() => fileInputRef.current?.click()}
-                  className="absolute bottom-3 right-3 text-gray-400 hover:text-white focus:ring-2 focus:ring-purple-500"
+                  className="absolute bottom-3 right-3 text-gray-400 hover:text-white focus-visible:ring-2 focus-visible:ring-purple-500"
                   aria-label="Attach file"
                 >
                   <Upload className="w-5 h-5" />
@@ -278,17 +306,17 @@ export function ChatArea({ messages, onSendMessage, onPlayAudio, onTriggerVisual
 
               <Button
                 onClick={() => setIsRecording(true)}
-                className="h-[120px] w-[120px] rounded-full bg-purple-600 hover:bg-purple-700 flex flex-col items-center justify-center gap-2 focus:ring-2 focus:ring-purple-500"
+                className="h-[100px] w-[100px] rounded-full bg-purple-600 hover:bg-purple-700 hover:scale-105 transition-transform flex flex-col items-center justify-center gap-2 focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-2"
                 aria-label="Start voice recording"
               >
-                <Mic className="w-8 h-8 text-white" aria-hidden="true" />
-                <span className="text-xs text-white">Voice</span>
+                <Mic className="w-7 h-7 text-white" aria-hidden="true" />
+                <span className="text-xs text-white font-medium">Voice</span>
               </Button>
 
               <Button
                 onClick={handleSendText}
                 disabled={!input.trim()}
-                className="h-[120px] px-8 bg-purple-600 hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed focus:ring-2 focus:ring-purple-500"
+                className="h-[100px] px-6 bg-purple-600 hover:bg-purple-700 hover:scale-105 transition-transform disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-2"
                 aria-label="Send message"
               >
                 <Send className="w-6 h-6 text-white" aria-hidden="true" />
