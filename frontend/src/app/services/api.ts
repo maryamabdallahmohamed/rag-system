@@ -252,7 +252,21 @@ export async function uploadDocument(
  * @returns True if response contains base64 image data
  */
 export function hasImage(response: AssistantResponse): boolean {
-    return !!(response.result?.image && response.result.image.length > 0);
+    console.log('[hasImage] Checking response for image:', JSON.stringify(response, null, 2));
+
+    // Check multiple possible locations for image data
+    const hasDirectImage = !!(response.result?.image && response.result.image.length > 0);
+    const hasNestedImage = !!(response.result?.result?.image && response.result.result.image.length > 0);
+    const hasImageInData = !!(response.result?.data?.image && response.result.data.image.length > 0);
+
+    console.log('[hasImage] Direct image:', hasDirectImage);
+    console.log('[hasImage] Nested image:', hasNestedImage);
+    console.log('[hasImage] Data image:', hasImageInData);
+
+    const result = hasDirectImage || hasNestedImage || hasImageInData;
+    console.log('[hasImage] Final result:', result);
+
+    return result;
 }
 
 /**
@@ -261,15 +275,34 @@ export function hasImage(response: AssistantResponse): boolean {
  * @returns Base64 image string with data URI prefix or null
  */
 export function extractImage(response: AssistantResponse): string | null {
-    if (hasImage(response)) {
-        const base64Data = response.result.image;
-        if (!base64Data) return null;
+    console.log('[extractImage] Attempting to extract image from response');
 
-        // Add data URI prefix if not already present
-        if (base64Data.startsWith('data:')) {
-            return base64Data;
-        }
-        return `data:image/png;base64,${base64Data}`;
+    // Try multiple possible locations for image data
+    let base64Data: string | null = null;
+
+    if (response.result?.image && response.result.image.length > 0) {
+        console.log('[extractImage] Found image at result.image');
+        base64Data = response.result.image;
+    } else if (response.result?.result?.image && response.result.result.image.length > 0) {
+        console.log('[extractImage] Found image at result.result.image');
+        base64Data = response.result.result.image;
+    } else if (response.result?.data?.image && response.result.data.image.length > 0) {
+        console.log('[extractImage] Found image at result.data.image');
+        base64Data = response.result.data.image;
     }
-    return null;
+
+    if (!base64Data) {
+        console.log('[extractImage] No image data found in response');
+        return null;
+    }
+
+    // Add data URI prefix if not already present
+    if (base64Data.startsWith('data:')) {
+        console.log('[extractImage] Image already has data URI prefix');
+        return base64Data;
+    }
+
+    const result = `data:image/png;base64,${base64Data}`;
+    console.log('[extractImage] Added data URI prefix, image length:', result.length);
+    return result;
 }

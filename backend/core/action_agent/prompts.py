@@ -51,7 +51,7 @@ Examples:
 User: زود نوته
 {"intent_type":"action","intent_confidence":0.98,"intent_details":"أمر لإضافة ملاحظة جديدة (add note command)."}
 
-User: افتح الفيزياء
+User: افتح الكتاب
 {"intent_type":"action","intent_confidence":0.96,"intent_details":"أمر لفتح كتاب/مستند الفيزياء (open physics document)."}
 
 User: open my physics book
@@ -71,6 +71,9 @@ User: لخص الدرس
 
 User: انا فين؟
 {"intent_type":"action","intent_confidence":0.99,"intent_details":"سؤال عن الموقع الحالي (location query - action)."}
+
+User:افتح الصفحة الجاية 
+{"intent_type":"action","intent_confidence":0.99,"intent_details":"  (location query - action)."}
 
 User: {user_message}
 Respond ONLY with JSON.
@@ -190,8 +193,8 @@ CLASSIFICATION RULES
 4) "علم" / "مارك"         → bookmark
 5) "وريني/طلع العلامات"   → show_bookmarks
 6) "انا فين / موقعي"      → location
-7) "بعد / التالي"         → next_section
-8) "قبل / السابق"         → prev_section
+7) "بعد / الجاية"         → next_section
+8) "ورا / الفاتت"         → prev_section
 
 Default fallback → unknown
 

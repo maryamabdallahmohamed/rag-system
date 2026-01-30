@@ -2,6 +2,7 @@ import { X, BookOpen } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
 import { ScrollArea } from "@/app/components/ui/scroll-area";
 import { useState } from "react";
+import { useTheme } from "@/app/contexts/ThemeContext";
 
 interface BookVisualizationProps {
   imageData: string | null;
@@ -10,6 +11,7 @@ interface BookVisualizationProps {
 }
 
 export function BookVisualization({ imageData, onClose, width = 460 }: BookVisualizationProps) {
+  const { theme } = useTheme();
   const [zoomOrigin, setZoomOrigin] = useState({ x: 50, y: 50 });
   const [isZoomed, setIsZoomed] = useState(false);
 
@@ -30,16 +32,17 @@ export function BookVisualization({ imageData, onClose, width = 460 }: BookVisua
 
   return (
     <aside
-      className="bg-[#0f0f17] border-l border-gray-800 flex flex-col transition-all duration-200 ease-in-out"
+      className={`border-l flex flex-col transition-all duration-200 ease-in-out ${theme === 'dark' ? 'bg-[#0f0f17] border-gray-800' : 'bg-white border-gray-200'
+        }`}
       role="complementary"
       aria-label="Book visualization panel"
       style={{ width: `${width}px`, minWidth: `${width}px` }}
     >
       {/* Header */}
-      <div className="flex items-center justify-between p-4 border-b border-gray-800">
+      <div className={`flex items-center justify-between p-4 border-b ${theme === 'dark' ? 'border-gray-800' : 'border-gray-200'}`}>
         <div>
-          <h2 className="text-lg font-bold text-white">Book Visualization</h2>
-          <p className="text-xs text-gray-400 mt-1">
+          <h2 className={`text-lg font-bold ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>Book Visualization</h2>
+          <p className={`text-xs mt-1 ${theme === 'dark' ? 'text-gray-400' : 'text-gray-500'}`}>
             {imageData ? "Viewing page content" : "Waiting for content selection..."}
           </p>
         </div>
@@ -48,7 +51,8 @@ export function BookVisualization({ imageData, onClose, width = 460 }: BookVisua
           onClick={onClose}
           variant="ghost"
           size="icon"
-          className="text-gray-400 hover:text-white focus:ring-2 focus:ring-purple-500"
+          className={`focus:ring-2 focus:ring-purple-500 ${theme === 'dark' ? 'text-gray-400 hover:text-white' : 'text-gray-500 hover:text-gray-900'
+            }`}
           aria-label="Close book visualization panel"
         >
           <X className="w-5 h-5" />
@@ -107,9 +111,9 @@ export function BookVisualization({ imageData, onClose, width = 460 }: BookVisua
       </ScrollArea>
 
       {/* Status Footer */}
-      <div className="px-4 py-3 border-t border-gray-800 bg-[#0a0a0f]">
-        <div className="text-xs text-center text-gray-500">
-          <p>Educational Content Viewer</p>
+      <div className={`px-4 py-3 border-t ${theme === 'dark' ? 'border-gray-800 bg-[#0a0a0f]' : 'border-gray-200 bg-gray-50'}`}>
+        <div className="text-xs text-center">
+          <p className={theme === 'dark' ? 'text-gray-500' : 'text-gray-400'}>Educational Content Viewer</p>
         </div>
       </div>
     </aside>

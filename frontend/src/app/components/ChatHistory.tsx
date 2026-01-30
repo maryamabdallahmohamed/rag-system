@@ -3,6 +3,7 @@ import { Button } from "@/app/components/ui/button";
 import { ScrollArea } from "@/app/components/ui/scroll-area";
 import type { ChatSession } from "@/app/pages/Dashboard";
 import { useEffect, useRef } from "react";
+import { useTheme } from "@/app/contexts/ThemeContext";
 
 interface ChatHistoryProps {
   sessions: ChatSession[];
@@ -25,6 +26,7 @@ export function ChatHistory({
   onResize,
   onToggleCollapse
 }: ChatHistoryProps) {
+  const { theme } = useTheme();
   const activeSessionRef = useRef<HTMLButtonElement>(null);
 
   // Scroll active session into view
@@ -63,12 +65,13 @@ export function ChatHistory({
 
   return (
     <aside
-      className="bg-[#0f0f17] border-r border-gray-800 flex flex-col relative transition-all duration-200 ease-in-out"
+      className={`border-r flex flex-col relative transition-all duration-200 ease-in-out ${theme === 'dark' ? 'bg-[#0f0f17] border-gray-800' : 'bg-white border-gray-200'
+        }`}
       aria-label="Chat history sidebar"
       style={{ width: `${actualWidth}px`, minWidth: `${actualWidth}px` }}
     >
       {/* Fahim Logo Header */}
-      <div className="p-4 border-b border-gray-800">
+      <div className={`p-4 border-b ${theme === 'dark' ? 'border-gray-800' : 'border-gray-200'}`}>
         <div className="flex items-center gap-3">
           {!isCollapsed && (
             <>
@@ -78,8 +81,8 @@ export function ChatHistory({
                 className="w-10 h-10 rounded-full"
               />
               <div>
-                <h2 className="text-lg font-bold text-white">Fahim</h2>
-                <p className="text-xs text-gray-400">Educational AI</p>
+                <h2 className={`text-lg font-bold ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>Fahim</h2>
+                <p className={`text-xs ${theme === 'dark' ? 'text-gray-400' : 'text-gray-500'}`}>Educational AI</p>
               </div>
             </>
           )}
@@ -97,7 +100,8 @@ export function ChatHistory({
           onClick={onToggleCollapse}
           variant="ghost"
           size="icon"
-          className="absolute top-4 right-2 text-gray-400 hover:text-white hover:bg-gray-800 focus:ring-2 focus:ring-purple-500 z-10"
+          className={`absolute top-4 right-2 focus:ring-2 focus:ring-purple-500 z-10 ${theme === 'dark' ? 'text-gray-400 hover:text-white hover:bg-gray-800' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
+            }`}
           aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
         >
           {isCollapsed ? (
@@ -109,7 +113,7 @@ export function ChatHistory({
       </div>
 
       {/* New Session Button */}
-      <div className="p-3 border-b border-gray-800">
+      <div className={`p-3 border-b ${theme === 'dark' ? 'border-gray-800' : 'border-gray-200'}`}>
         <Button
           onClick={onNewSession}
           className="w-full bg-purple-600 hover:bg-purple-700 text-white flex items-center justify-center gap-2 focus:ring-2 focus:ring-purple-500"
@@ -129,9 +133,9 @@ export function ChatHistory({
               key={session.id}
               ref={currentSession === session.id ? activeSessionRef : null}
               onClick={() => onSessionSelect(session.id)}
-              className={`w-full text-left p-3 rounded-lg transition-colors group focus:outline-none focus:ring-2 focus:ring-purple-500 ${currentSession === session.id
-                  ? "bg-purple-900/30 border border-purple-600"
-                  : "hover:bg-gray-800/50 border border-transparent"
+              className={`w-full text-left p-3 rounded-lg transition-all duration-200 group focus:outline-none focus:ring-2 focus:ring-purple-500 relative ${currentSession === session.id
+                ? "bg-purple-500/10 backdrop-blur-sm border-l-4 border-l-purple-600 border-r border-t border-b border-transparent"
+                : theme === 'dark' ? "hover:bg-gray-800/50 border border-transparent" : "hover:bg-gray-100 border border-transparent"
                 }`}
               aria-label={`Session: ${session.title}, ${session.timestamp}`}
               aria-current={currentSession === session.id ? "true" : undefined}
@@ -140,21 +144,21 @@ export function ChatHistory({
             >
               <div className="flex items-start gap-2">
                 <MessageSquare
-                  className={`w-4 h-4 mt-1 flex-shrink-0 ${currentSession === session.id ? "text-purple-400" : "text-gray-500"
+                  className={`w-4 h-4 mt-1 flex-shrink-0 ${currentSession === session.id ? "text-purple-400" : theme === 'dark' ? "text-gray-500" : "text-gray-400"
                     }`}
                   aria-hidden="true"
                 />
                 {!isCollapsed && (
                   <div className="flex-1 min-w-0">
                     <p
-                      className={`text-sm font-medium truncate ${currentSession === session.id ? "text-white" : "text-gray-300"
+                      className={`text-sm font-medium truncate ${currentSession === session.id ? "text-white" : theme === 'dark' ? "text-gray-300" : "text-gray-900"
                         }`}
                     >
                       {session.title}
                     </p>
                     <div className="flex items-center gap-1 mt-1">
-                      <Clock className="w-3 h-3 text-gray-500" aria-hidden="true" />
-                      <span className="text-xs text-gray-500">{session.timestamp}</span>
+                      <Clock className={`w-3 h-3 ${theme === 'dark' ? 'text-gray-500' : 'text-gray-400'}`} aria-hidden="true" />
+                      <span className={`text-xs ${theme === 'dark' ? 'text-gray-500' : 'text-gray-500'}`}>{session.timestamp}</span>
                     </div>
                   </div>
                 )}
@@ -166,10 +170,10 @@ export function ChatHistory({
 
       {/* System Status Footer */}
       {!isCollapsed && (
-        <div className="p-4 border-t border-gray-800">
+        <div className={`p-4 border-t ${theme === 'dark' ? 'border-gray-800' : 'border-gray-200'}`}>
           <div className="flex items-center gap-2 text-xs">
             <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" aria-hidden="true"></div>
-            <span className="text-gray-400">AI Assistant Online</span>
+            <span className={theme === 'dark' ? 'text-gray-400' : 'text-gray-500'}>AI Assistant Online</span>
           </div>
         </div>
       )}

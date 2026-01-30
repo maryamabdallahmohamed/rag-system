@@ -5,12 +5,14 @@ import { BookVisualization } from "@/app/components/BookVisualization";
 import * as api from "@/app/services/api";
 import { useLocalStorage } from "@/app/utils/useLocalStorage";
 import { normalizeMessage } from "@/app/utils/messageNormalizer";
+import { ThemeProvider, useTheme } from "@/app/contexts/ThemeContext";
 
 export interface Message {
   id: string;
   role: "user" | "assistant";
   content: string;
   timestamp: Date;
+  imageData?: string; // base64 image data for action responses
 }
 
 export interface ChatSession {
@@ -20,7 +22,8 @@ export interface ChatSession {
   messages: Message[];
 }
 
-export function Dashboard() {
+function DashboardContent() {
+  const { theme } = useTheme();
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [currentSession, setCurrentSession] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -60,15 +63,20 @@ export function Dashboard() {
   }, [sidebarCollapsed, setSidebarCollapsed]);
 
   const initializeApp = async () => {
+    console.log("[Dashboard] Initializing app and loading chat history...");
     try {
       // First, load all existing sessions
+      console.log("[Dashboard] Fetching chat history from API...");
       const history = await api.getAllChatHistory(50, 0);
+      console.log("[Dashboard] Chat history fetched:", history);
 
       if (history.items.length === 0) {
+        console.log("[Dashboard] No existing sessions found, creating new session...");
         // No sessions exist, create a new one
         await createNewSession();
       } else {
         // Group by session_id and create session objects
+        console.log("[Dashboard] Processing", history.items.length, "history items...");
         const sessionMap = new Map<string, ChatSession>();
 
         history.items.forEach(item => {
@@ -85,17 +93,25 @@ export function Dashboard() {
         });
 
         const loadedSessions = Array.from(sessionMap.values());
+        console.log("[Dashboard] Loaded sessions:", loadedSessions);
         setSessions(loadedSessions);
 
         // Auto-select the most recent session (first in the list)
         if (loadedSessions.length > 0) {
+          console.log("[Dashboard] Auto-selecting most recent session:", loadedSessions[0].id);
           setCurrentSession(loadedSessions[0].id);
         }
       }
     } catch (error) {
-      console.error("Failed to initialize app:", error);
+      console.error("[Dashboard] Failed to initialize app:", error);
+      console.error("[Dashboard] Error details:", error);
       // Fallback: create a new session
-      await createNewSession();
+      console.log("[Dashboard] Attempting fallback: creating new session...");
+      try {
+        await createNewSession();
+      } catch (fallbackError) {
+        console.error("[Dashboard] Fallback also failed:", fallbackError);
+      }
     }
   };
 
@@ -225,11 +241,13 @@ export function Dashboard() {
 
   const handleSendMessage = async (content: string, isVoice: boolean, audioBlob?: Blob) => {
     console.log("[handleSendMessage] Sending:", { content, isVoice, hasAudio: !!audioBlob });
-    // Add user message immediately
+
+    // Add placeholder user message for voice (will be updated with transcription)
+    const userMessageId = Date.now().toString();
     const userMessage: Message = {
-      id: Date.now().toString(),
+      id: userMessageId,
       role: "user",
-      content: isVoice ? "🎤 Audio message" : content,
+      content: isVoice ? "🎤 ........" : content,
       timestamp: new Date(),
     };
 
@@ -243,39 +261,57 @@ export function Dashboard() {
         audioBlob
       );
 
+      // If audio was sent, update user message with transcribed text
+      if (isVoice && response.message) {
+        console.log("[handleSendMessage] Transcribed text:", response.message);
+        setMessages((prev) =>
+          prev.map((msg) =>
+            msg.id === userMessageId
+              ? { ...msg, content: response.message }
+              : msg
+          )
+        );
+      }
+
       // Parse and extract clean text from response
       const aiContent = parseAIResponse(response);
       console.log("[handleSendMessage] Parsed AI content:", aiContent);
 
       // Check if this is an action response (navigation, etc.)
-      const isActionResponse = api.hasImage(response) ||
+      const hasImage = api.hasImage(response);
+      const isActionResponse = hasImage ||
         response.route?.action_type ||
         response.result?.action;
 
-      console.log("[handleSendMessage] Is action response:", isActionResponse);
+      console.log("[handleSendMessage] Is action response:", isActionResponse, "Has image:", hasImage);
 
-      // Only add AI message if it's NOT just an action
-      if (!isActionResponse && aiContent) {
+      // Add AI message (including actions with images)
+      if (aiContent || hasImage) {
         const aiMessage: Message = {
           id: (Date.now() + 1).toString(),
           role: "assistant",
           content: aiContent,
           timestamp: new Date(),
+          imageData: hasImage ? (api.extractImage(response) || undefined) : undefined,
         };
 
         console.log("[handleSendMessage] Adding AI message:", aiMessage);
         setMessages((prev) => [...prev, aiMessage]);
-      } else if (isActionResponse) {
-        console.log("[handleSendMessage] Skipping AI message for action response");
       }
 
-      // Check for image in response and trigger visualization
-      if (api.hasImage(response)) {
+      // Also update book visualization if image is present
+      if (hasImage) {
+        console.log("[handleSendMessage] ✅ Image detected! Attempting to extract...");
         const imageData = api.extractImage(response);
-        console.log("[handleSendMessage] Image data extracted:", imageData ? "Yes" : "No");
+        console.log("[handleSendMessage] Image data extracted:", imageData ? "Yes (length: " + imageData.length + ")" : "No");
         if (imageData) {
+          console.log("[handleSendMessage] 🎯 Setting bookImageData state to open BookVisualization");
           setBookImageData(imageData);
+        } else {
+          console.warn("[handleSendMessage] ⚠️ hasImage was true but extractImage returned null!");
         }
+      } else {
+        console.log("[handleSendMessage] ❌ No image detected in response");
       }
 
       // DO NOT auto-play TTS - only play when user clicks "Play Audio" button
@@ -374,7 +410,7 @@ export function Dashboard() {
   };
 
   return (
-    <div className="h-screen bg-[#0a0a0f] flex overflow-hidden">
+    <div className={`h-screen flex overflow-hidden ${theme === 'dark' ? 'bg-[#0a0a0f]' : 'bg-gray-50'}`}>
       {/* Left Sidebar - Chat History */}
       <ChatHistory
         sessions={sessions}
@@ -405,5 +441,13 @@ export function Dashboard() {
         />
       )}
     </div>
+  );
+}
+
+export function Dashboard() {
+  return (
+    <ThemeProvider>
+      <DashboardContent />
+    </ThemeProvider>
   );
 }
