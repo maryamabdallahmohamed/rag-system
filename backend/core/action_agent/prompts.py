@@ -20,6 +20,14 @@ ARABIC COMMANDS (أوامر التحكم):
   • "انا فين" / "location" - الموقع الحالي
 
 **CRITICAL ARABIC DETECTION RULES:**
+- Polite or indirect Arabic requests that imply an action
+  (e.g., "ينفع"، "ممكن"، "لو سمحت") MUST still be treated as "action"
+  IF they contain a control verb meaning:
+
+  • "تفتح / تفتحلي / تفتح لنا" → same as "افتح"
+  • "تقفل / تقفللي" → same as "اقفل"
+  • "تقلب / اقلب" → navigation action
+
 - If command starts with "افتح" (open) → check what follows:
   - "افتح شات/محادثة" → "action" (open_chat)
   - "افتح" + [كتاب/مستند/ملف/دوك/الفيزياء/الرياضيات/الكيمياء] → "action" (open_doc)
@@ -28,6 +36,11 @@ ARABIC COMMANDS (أوامر التحكم):
 - If command starts with "اقفل" (close) → "action" (close_doc or close_chat)
 - If command starts with "علم" (mark) → "action" (bookmark)
 - If command is "انا فين؟" / "موقعي ايه؟" → "action" (location)
+- "ينفع لو سمحت تفتحلي الملف" → "action" (open_doc)
+- "ممكن تفتح الكتاب" → "action" (open_doc)
+
+- Navigation verbs (Egyptian Arabic):
+  • "اقلب" / "تقلب" / "آقلب" → navigation action
 
 **"query"** - User wants INFORMATION/CONTENT:
   • "اختبرني" / "test me" - اختبار
@@ -51,7 +64,7 @@ Examples:
 User: زود نوته
 {"intent_type":"action","intent_confidence":0.98,"intent_details":"أمر لإضافة ملاحظة جديدة (add note command)."}
 
-User: افتح الفيزياء
+User: افتح الكتاب
 {"intent_type":"action","intent_confidence":0.96,"intent_details":"أمر لفتح كتاب/مستند الفيزياء (open physics document)."}
 
 User: open my physics book
@@ -66,11 +79,15 @@ User: test my understanding
 User: اقفل المستند
 {"intent_type":"action","intent_confidence":0.99,"intent_details":"أمر لإغلاق المستند (close document)."}
 
-User: لخص الدرس
-{"intent_type":"query","intent_confidence":0.98,"intent_details":"طلب تلخيص (summarization request)."}
+User: ينفع لو سمحت تفتحلي الملف
+{"intent_type":"action","intent_confidence":0.96,"intent_details":"طلب مهذب لفتح ملف (open document request)."}
 
-User: انا فين؟
-{"intent_type":"action","intent_confidence":0.99,"intent_details":"سؤال عن الموقع الحالي (location query - action)."}
+User: آقلب عل صفحة التانية
+{"intent_type":"action","intent_confidence":0.95,"intent_details":"أمر تنقل للصفحة التالية (next section command)."}
+
+User: ارجع صفحة
+{"intent_type":"action","intent_confidence":0.95,"intent_details":"طلب الرجوع للصفحة السابقة (previous section command)."}
+
 
 User: {user_message}
 Respond ONLY with JSON.
@@ -98,10 +115,18 @@ ARABIC → ENGLISH:
 • "علم/مارك/بوك مارك"             → bookmark
 • "وريني/طلع العلامات"            → show_bookmarks
 
-• "التالي/الجاي/بعد"              → next_section
-• "السابق/اللي فات/قبل"          → prev_section
+• "افتح الصفحة الجاية" / "التالي" / "بعد"              → next_section
+• "افتح الصفحة اللي فاتت" / "السابق" / "قبل"          → prev_section
 
 • "انا فين / موقعي ايه"           → location
+• "ينفع / ممكن / لو سمحت" + "تفتح / تفتحلي" + [ملف/كتاب/مستند]
+                                  → open_doc
+
+• "اقلب / تقلب / آقلب" + [الصفحة / صفحة / الصفحة التانية]
+                                  → next_section
+
+• "ارجع صفحة / رجعني صفحة / رجوع صفحة"
+                                  → prev_section
 
 If no valid mapping → unknown
 
@@ -175,10 +200,16 @@ Return ONLY JSON:
 CLASSIFICATION RULES
 ================================================================
 
-1) Start with "افتح":
-   + شات/محادثة        → open_chat
-   + نوتة/ملاحظات      → open_note
-   + كتاب/مستند/...    → open_doc
+1) Open intent detection:
+   - Starts with "افتح"
+   - OR contains "تفتح / تفتحلي / تفتح لنا" even if preceded by polite words
+     ("ينفع", "ممكن", "لو سمحت")
+
+   Then:
+     + شات/محادثة        → open_chat
+     + نوتة/ملاحظات      → open_note
+     + ملف/كتاب/مستند    → open_doc
+
 
 2) Start with "زود / اضف / add / حطلي" → add_note
 
@@ -190,8 +221,8 @@ CLASSIFICATION RULES
 4) "علم" / "مارك"         → bookmark
 5) "وريني/طلع العلامات"   → show_bookmarks
 6) "انا فين / موقعي"      → location
-7) "بعد / التالي"         → next_section
-8) "قبل / السابق"         → prev_section
+7) "افتح الصفحة الجاية" / "التالي" / "بعد"              → next_section
+8) "افتح الصفحة اللي فاتت" / "السابق" / "قبل"          → prev_section
 
 Default fallback → unknown
 
@@ -223,11 +254,11 @@ User: زود نوتة
   }
 }
 
-User: افتح الفيزياء
+User: افتح الكتاب
 {
   "action_type":"open_doc",
   "action_confidence":0.97,
-  "action_details":"Open physics document.",
+  "action_details":"Open document.",
   "arguments":{
     "doc_id": null,
     "page_num": null,

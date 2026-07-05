@@ -7,8 +7,7 @@ from backend.core.action_agent.handlers.actions.next_section import next_section
 from backend.core.action_agent.handlers.actions.open_doc import open_doc_handler
 from backend.core.action_agent.handlers.actions.prev_section import previous_section_handler
 from backend.utils.logger_config import get_logger
-from backend.database.repositories.conversation_repository import ConversationRepository
-from backend.database.db import NeonDatabase
+from backend.utils.conversation_utils import save_conversation
 import os
 from pdf2image import convert_from_path
 from tqdm import tqdm   
@@ -117,12 +116,76 @@ async def dispatch_action(payload: Dict[str, Any]) -> Dict[str, Any]:
             await save_conversation(
                 user_query=user_message,
                 ai_response=ai_response_text,
-                session_id=session_id
+                session_id=session_id,
             )
         except Exception as e:
             logger.error(f"Failed to save action conversation: {str(e)}")
     
+    logger.info(f"Action dispatch result: {result}")
     return result
+
+
+def extract_content(result: Any) -> str:
+    """Helper function to extract content from various result types."""
+    # Handle string directly
+    if isinstance(result, str):
+        return result
+    
+    # Handle AIMessage objects from LangChain
+    if hasattr(result, 'content'):
+        return str(result.content)
+    
+    # Handle dictionary with 'content' key
+    if isinstance(result, dict) and 'content' in result:
+        return result['content']
+    
+    # Fallback: convert to string
+    return str(result)
+
+
+def clean_agent_output(content: str) -> str:
+    """
+    Extract only the Final Answer from agent output, removing all reasoning steps.
+    Handles formats like:
+    Question: ...
+    Thought: ...
+    Final Answer: [actual answer]
+    """
+    if not isinstance(content, str):
+        content = str(content)
+    
+    # Look for "Final Answer:" and extract everything after it
+    if "Final Answer:" in content:
+        parts = content.split("Final Answer:")
+        if len(parts) > 1:
+            # Get everything after "Final Answer:"
+            final_answer = parts[-1].strip()
+            return final_answer
+    
+    # If no "Final Answer:" found, check for just the answer after Question/Thought
+    # This handles cases where the format might be slightly different
+    lines = content.split('\n')
+    in_final_answer = False
+    answer_lines = []
+    
+    for line in lines:
+        if line.strip().startswith("Final Answer:"):
+            in_final_answer = True
+            # Add the text after "Final Answer:" on the same line
+            answer_text = line.split("Final Answer:")[-1].strip()
+            if answer_text:
+                answer_lines.append(answer_text)
+        elif in_final_answer:
+            # Don't include lines that are new reasoning steps
+            if line.strip().startswith(("Question:", "Thought:", "Action:", "Observation:")):
+                break
+            answer_lines.append(line)
+    
+    if answer_lines:
+        return '\n'.join(answer_lines).strip()
+    
+    # Fallback: return original content if we can't parse it
+    return content
 
 
 async def dispatch_query(payload: Dict[str, Any]) -> Dict[str, Any]:
@@ -157,7 +220,14 @@ async def dispatch_query(payload: Dict[str, Any]) -> Dict[str, Any]:
             return {"error": "No document uploaded yet."}
         document = _uploaded_documents["latest"]
         result = await _qa_node.process(query=user_message, documents=[document], session_id=session_id)
-        response = {"route": "qa", "result": result}
+        # Extract content from result (handles AIMessage, dict, or str)
+        content = extract_content(result)
+        response = {
+            "route": "qa", 
+            "result": {
+                "content": content
+            }
+        }
     
     elif route == "summarization":
         if _summarization_node is None:
@@ -166,7 +236,14 @@ async def dispatch_query(payload: Dict[str, Any]) -> Dict[str, Any]:
             return {"error": "No document uploaded yet."}
         document = _uploaded_documents["latest"]
         result = await _summarization_node.process(query=user_message, documents=[document], session_id=session_id)
-        response = {"route": "summarization", "result": result}
+        # Extract content from result (handles AIMessage, dict, or str)
+        content = extract_content(result)
+        response = {
+            "route": "summarization", 
+            "result": {
+                "content": content
+            }
+        }
     
     elif route == "agents":
         if _cpa_agent is None or _tutor_agent is None:
@@ -186,7 +263,16 @@ async def dispatch_query(payload: Dict[str, Any]) -> Dict[str, Any]:
             previous_query=previous_query
         )
         result = tutor_result
-        response = {"route": "agents", "result": tutor_result}
+        # Extract content from result (handles AIMessage, dict, or str)
+        content = extract_content(result)
+        # Clean agent output to show only Final Answer
+        content = clean_agent_output(content)
+        response = {
+            "route": "agents", 
+            "result": {
+                "content": content
+            }
+        }
     
     else:
         response = {
@@ -201,7 +287,7 @@ async def dispatch_query(payload: Dict[str, Any]) -> Dict[str, Any]:
         await save_conversation(
             user_query=user_message,
             ai_response=ai_response_text,
-            session_id=session_id
+            session_id=session_id,
         )
     
     return response

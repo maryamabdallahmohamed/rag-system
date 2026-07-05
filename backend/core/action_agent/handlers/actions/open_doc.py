@@ -10,22 +10,23 @@ def open_doc_handler(pdf_pages: list) -> Dict[str, Any]:
             "details": "No pages to display."
         }
         
-    encoded_images = []
     try:
-        for page in pdf_pages:
-            # Convert PIL Image to Bytes
-            img_byte_arr = io.BytesIO()
-            page.save(img_byte_arr, format='JPEG')
-            img_byte_arr = img_byte_arr.getvalue()
-            # Encode to Base64
-            base64_encoded = base64.b64encode(img_byte_arr).decode('utf-8')
-            encoded_images.append(base64_encoded)
+        # Only process the first page
+        first_page = pdf_pages[0]
+        
+        # Convert PIL Image to Bytes
+        img_byte_arr = io.BytesIO()
+        first_page.save(img_byte_arr, format='JPEG')
+        img_byte_arr = img_byte_arr.getvalue()
+        
+        # Encode to Base64
+        base64_encoded = base64.b64encode(img_byte_arr).decode('utf-8')
             
         return {
             "action": "open_doc",
             "status": "success",
-            "details": f"Opened {len(pdf_pages)} pages.",
-            "images": encoded_images # List of base64 strings
+            "details": "Opened first page.",
+            "images": [base64_encoded] # Only the first image
         }
     except Exception as e:
          return {

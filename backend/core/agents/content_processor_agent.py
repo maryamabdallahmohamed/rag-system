@@ -79,7 +79,7 @@ class ContentProcessorAgent:
                 
     async def process(self, query, document):
             """Process query using simplified agent"""
-            detected_language = document.metadata['language']
+            detected_language = 'Arabic'
             query = query.strip()
             if not query:
                 return {"answer": "I didn't receive any query. How can I help you?"}

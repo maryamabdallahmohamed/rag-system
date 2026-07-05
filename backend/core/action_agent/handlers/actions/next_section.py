@@ -20,6 +20,7 @@ async def next_section_handler(pdf_pages: List, current_page: int) -> Dict[str, 
     Increments page number and returns the next page as a base64 encoded image.
     """
     try:
+        current_page=current_page+1
         if not pdf_pages:
              return {
                 "status": "error",

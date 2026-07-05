@@ -36,8 +36,8 @@ class QANode(metaclass=SingletonMeta):
         self.logger.info("QA Node initialized successfully")
 
     async def process(self, query, documents: List, session_id: str) -> List[dict]:
-        language = documents[0].metadata['language']
-        context = "\n\n".join(doc.page_content for doc in documents)
+        language = 'Arabic'
+        context = documents
         question_count = self.default_question_count
         self.logger.info("Processing Q&A generation for query: %s", query)
         try:
