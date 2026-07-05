@@ -70,10 +70,18 @@ class SummarizationNode(metaclass=SingletonMeta):
             if isinstance(result, str):
                 self.logger.warning("LLM returned string instead of JSON, attempting to parse")
                 try:
-                    result = json.loads(result)
-                except json.JSONDecodeError:
+                    # Clean up the JSON string - remove Python string concatenation operators
+                    cleaned_result = result.replace('"+', '').replace('"\\n\\n', '\\n\\n')
+                    # Also try to fix common JSON issues
+                    cleaned_result = cleaned_result.strip()
+                    result = json.loads(cleaned_result)
+                except json.JSONDecodeError as jde:
                     # Fallback: create a basic summary structure
-                    self.logger.warning("Failed to parse JSON, creating fallback summary")
+                    self.logger.warning(f"Failed to parse JSON even after cleaning: {str(jde)}")
+                    # Extract content if possible, or use the raw result
+                    result = {
+                        "content": result if isinstance(result, str) else str(result)
+                    }
   
             # Save to database
             await self.add_to_db(result,language,session_id=session_id)
